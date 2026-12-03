@@ -1,0 +1,10 @@
+.idea/
+.gradle/
+.kotlin/
+build/
+
+*.iml
+*.log
+
+*.mv.db
+*.trace.db

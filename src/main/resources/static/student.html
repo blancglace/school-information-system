@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Espace Étudiant</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 350px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #666; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #218838; }
+        .result-box { margin-top: 20px; background: #e9ecef; padding: 15px; border-radius: 4px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Espace Étudiant</h2>
+
+    <!-- Formulaire de connexion -->
+    <div id="loginSection">
+        <div class="form-group">
+            <label>Identifiant (ID)</label>
+            <input type="number" id="studentId" placeholder="Ex : 3">
+        </div>
+        <div class="form-group">
+            <label>Mot de passe</label>
+            <input type="password" id="studentPassword" placeholder="Votre mot de passe">
+        </div>
+        <button onclick="studentLogin()">Se connecter</button>
+    </div>
+
+    <!-- Section d'affichage des notes (affichée après une connexion réussie) -->
+    <div id="resultSection" class="result-box">
+        <h3>Vos Informations</h3>
+        <p><strong>ID :</strong> <span id="resId"></span></p>
+        <p><strong>Nom :</strong> <span id="resName"></span></p>
+        <p><strong>Âge :</strong> <span id="resAge"></span></p>
+        <p><strong>Note :</strong> <span id="resScore" style="color: #d9534f; font-weight: bold;"></span></p>
+        <button onclick="logout()" style="background: #dc3545; margin-top: 10px;">Se déconnecter</button>
+    </div>
+</div>
+
+<script>
+    async function studentLogin() {
+        const id = document.getElementById('studentId').value.trim();
+        const password = document.getElementById('studentPassword').value.trim();
+
+        if (!id || !password) {
+            alert('Veuillez remplir tous les champs !');
+            return;
+        }
+
+        try {
+            const response = await fetch('/student/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: Number(id), password: password })
+            });
+
+            if (response.ok) {
+                const student = await response.json();
+
+                // Remplir les données dans l'interface
+                document.getElementById('resId').textContent = student.id;
+                document.getElementById('resName').textContent = student.name;
+                document.getElementById('resAge').textContent = student.age;
+                document.getElementById('resScore').textContent = student.score;
+
+                // Changer de vue
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('resultSection').style.display = 'block';
+            } else {
+                alert('Identifiant ou mot de passe incorrect !');
+            }
+        } catch (error) {
+            console.error('Erreur :', error);
+            alert('Erreur de connexion au serveur.');
+        }
+    }
+
+    function logout() {
+        document.getElementById('studentId').value = '';
+        document.getElementById('studentPassword').value = '';
+        document.getElementById('resultSection').style.display = 'none';
+        document.getElementById('loginSection').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>

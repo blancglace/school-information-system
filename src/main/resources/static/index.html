@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des Étudiants</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .card { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; border: 1px solid #ddd; }
+        input, button { padding: 8px; margin: 5px 0; box-sizing: border-box; }
+        button { cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        pre { background: #fff; padding: 10px; border: 1px solid #ccc; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 1. Section de connexion administrateur -->
+    <div id="loginCard" style="max-width: 400px; margin: 50px auto; padding: 30px; background: white; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+        <h2 style="color: #a71d2a; text-align: center;">CONNEXION</h2>
+        <p style="text-align: center; color: #666;">Espace Administration</p>
+        <div style="margin-bottom: 15px;">
+            <label>Identifiant</label>
+            <input type="text" id="username" placeholder="Ex: 1001" style="width:100%;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Mot de passe</label>
+            <input type="password" id="password" placeholder="******" style="width:100%;">
+        </div>
+        <button onclick="login()" style="width:100%; background:#ffc107; color:#333; font-weight:bold; padding:10px;">Je me connecte</button>
+    </div>
+
+    <!-- 2. Panneau de gestion CRUD (masqué par défaut, affiché après connexion réussie) -->
+    <div id="adminDashboard" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Gestion des Étudiants (Administration)</h2>
+            <button onclick="adminLogout()" style="background: #dc3545; padding: 8px 15px; font-weight: bold;">Se déconnecter</button>
+        </div>
+
+        <!-- Formulaire d'ajout d'un étudiant -->
+        <div class="card">
+            <h3>Ajouter un étudiant</h3>
+            <input type="number" id="id" placeholder="ID (ex: 1)">
+            <input type="text" id="name" placeholder="Nom">
+            <input type="number" id="age" placeholder="Âge">
+            <input type="number" step="0.5" id="score" placeholder="Note (ex: 15.5)">
+            <input type="text" id="studentPassword" placeholder="Mot de passe initial">
+            <br>
+            <button onclick="addStudent()" style="background: #28a745;">Confirmer l'ajout</button>
+        </div>
+
+        <!-- Affichage de la liste des étudiants -->
+        <div class="card">
+            <h3>Liste des étudiants</h3>
+            <button onclick="loadStudents()">Actualiser la liste</button>
+            <pre id="studentList">Cliquez sur "Actualiser la liste" pour voir les données...</pre>
+        </div>
+
+        <!-- Recherche rapide et suppression -->
+        <div class="card">
+            <h3>Gestion Rapide (Rechercher / Supprimer)</h3>
+            <input type="number" id="targetId" placeholder="ID de l'étudiant (ex: 3)" style="width: 200px;">
+            <button onclick="getStudentById()" style="background: #17a2b8;">Rechercher par ID</button>
+            <button onclick="deleteStudent()" style="background: #dc3545;">Supprimer</button>
+            <pre id="singleResult"></pre>
+        </div>
+
+        <!-- Modification des informations d'un étudiant -->
+        <div class="card" style="background: #fff3cd;">
+            <h3>Modifier un étudiant existant</h3>
+            <input type="number" id="updateId" placeholder="ID à modifier">
+            <input type="text" id="updateName" placeholder="Nouveau nom">
+            <input type="number" id="updateAge" placeholder="Nouvel âge">
+            <input type="number" step="0.5" id="updateScore" placeholder="Nouvelle note">
+            <input type="text" id="updatePassword" placeholder="Nouveau mot de passe">
+            <br>
+            <button onclick="updateStudent()" style="background: #ffc107; color: #333; font-weight: bold;">Modifier</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Logique de vérification de connexion
+    function login() {
+        const user = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value.trim();
+
+        if (!user || !pass) {
+            alert("Veuillez remplir les identifiants !");
+            return;
+        }
+
+        if (user === "1001" && pass === "123456") {
+            document.getElementById('loginCard').style.display = 'none';
+            document.getElementById('adminDashboard').style.display = 'block';
+            loadStudents();
+        } else {
+            alert("Identifiant ou mot de passe incorrect !");
+        }
+    }
+
+    // Déconnexion de l'administrateur
+    function adminLogout() {
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('adminDashboard').style.display = 'none';
+        document.getElementById('loginCard').style.display = 'block';
+    }
+
+    // 1. Récupérer et afficher la liste des étudiants
+    async function loadStudents() {
+        const response = await fetch('/students');
+        if (response.ok) {
+            const students = await response.json();
+            document.getElementById('studentList').textContent = JSON.stringify(students, null, 2);
+        } else {
+            document.getElementById('studentList').textContent = "Erreur lors du chargement.";
+        }
+    }
+
+    // 2. Ajouter un étudiant
+    async function addStudent() {
+        const id = document.getElementById('id').value.trim();
+        const name = document.getElementById('name').value.trim();
+        const age = document.getElementById('age').value.trim();
+        const score = document.getElementById('score').value.trim();
+        const password = document.getElementById('studentPassword').value.trim();
+
+        if (!id || !name || !age || !score || !password) {
+            alert('Veuillez remplir tous les champs !');
+            return;
+        }
+
+        const response = await fetch('/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: Number(id),
+                name: name,
+                age: Number(age),
+                score: Number(score),
+                password: password
+            })
+        });
+
+        if (response.ok) {
+            alert('Étudiant ajouté avec succès !');
+            loadStudents();
+        } else {
+            alert("Erreur lors de l'ajout (ID déjà existant ?)");
+        }
+    }
+
+    // 3. Rechercher un étudiant par ID
+    async function getStudentById() {
+        const id = document.getElementById('targetId').value.trim();
+        if (!id) {
+            alert('Veuillez entrer un ID !');
+            return;
+        }
+
+        const response = await fetch(`/students/${id}`);
+        if (response.ok) {
+            const data = await response.json();
+            document.getElementById('singleResult').textContent = JSON.stringify(data, null, 2);
+        } else {
+            document.getElementById('singleResult').textContent = "Étudiant introuvable";
+        }
+    }
+
+    // 4. Supprimer un étudiant par ID
+    async function deleteStudent() {
+        const id = document.getElementById('targetId').value.trim();
+        if (!id) {
+            alert('Veuillez entrer un ID à supprimer !');
+            return;
+        }
+
+        if (!confirm(`Voulez-vous vraiment supprimer l'étudiant ID ${id} ?`)) {
+            return;
+        }
+
+        const response = await fetch(`/students/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            alert('Étudiant supprimé avec succès !');
+            document.getElementById('targetId').value = '';
+            document.getElementById('singleResult').textContent = '';
+            loadStudents();
+        } else {
+            alert("Erreur lors de la suppression.");
+        }
+    }
+
+    // 5. Modifier les informations d'un étudiant
+    async function updateStudent() {
+        const id = document.getElementById('updateId').value.trim();
+        const name = document.getElementById('updateName').value.trim();
+        const age = document.getElementById('updateAge').value.trim();
+        const score = document.getElementById('updateScore').value.trim();
+        const password = document.getElementById('updatePassword').value.trim();
+
+        if (!id || !name || !age || !score || !password) {
+            alert("Veuillez remplir tous les champs pour la modification !");
+            return;
+        }
+
+        const response = await fetch(`/students/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: Number(id),
+                name: name,
+                age: Number(age),
+                score: Number(score),
+                password: password
+            })
+        });
+
+        if (response.ok) {
+            alert("Étudiant modifié avec succès !");
+            loadStudents();
+        } else {
+            alert("Erreur lors de la modification (ID introuvable ?)");
+        }
+    }
+</script>
+
+</body>
+</html>
